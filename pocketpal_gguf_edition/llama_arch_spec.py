@@ -12,7 +12,7 @@ from dataclasses import dataclass
 
 @dataclass(frozen=True)
 class MiniLlamaSpec:
-    vocab_size: int = 32         # 32 對齊（含 0-9, +, =, 換行與特殊符號，便於 SIMD/GGUF 對齊）
+    vocab_size: int = 288        # 32 基礎符號 + 256 <0x00>..<0xFF> Byte Fallback（防 llama.cpp key not found）
     max_seq_len: int = 32
     n_layers: int = 4
     d_model: int = 64

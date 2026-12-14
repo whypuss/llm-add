@@ -121,11 +121,14 @@ def export_to_gguf(model: MiniLlamaForAddition, spec: MiniLlamaSpec, out_path: P
     writer.add_rope_freq_base(spec.rope_theta)
     writer.add_layer_norm_rms_eps(spec.rms_norm_eps)
 
-    # 2. 32-Token 單字元詞表 Metadata
+    # 2. 288-Token 詞表 Metadata（32 基礎字元 + 256 BYTE fallback + 關閉自動前綴空白 + 透傳 Chat Template）
     writer.add_tokenizer_model("llama")
     writer.add_token_list(TOKENS)
     writer.add_token_scores([0.0] * len(TOKENS))
-    token_types = [TokenType.CONTROL if i < 4 else TokenType.NORMAL for i in range(len(TOKENS))]
+    token_types = [
+        TokenType.CONTROL if i < 4 else (TokenType.NORMAL if i < 32 else TokenType.BYTE)
+        for i in range(len(TOKENS))
+    ]
     writer.add_token_types(token_types)
     writer.add_bos_token_id(BOS_ID)
     writer.add_eos_token_id(EOS_ID)
@@ -133,6 +136,10 @@ def export_to_gguf(model: MiniLlamaForAddition, spec: MiniLlamaSpec, out_path: P
     writer.add_pad_token_id(PAD_ID)
     writer.add_add_bos_token(True)
     writer.add_add_eos_token(False)
+    writer.add_add_space_prefix(False)
+    writer.add_chat_template(
+        "{% for message in messages %}{% if message['role'] == 'user' %}{{ message['content'] }}{% endif %}{% endfor %}"
+    )
 
     def to_f16(arr: mx.array) -> np.ndarray:
         mx.eval(arr)

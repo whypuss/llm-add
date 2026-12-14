@@ -1,21 +1,26 @@
 """
-natural_vocab.py — 自然格式（不補零、不正反轉）單字元詞表，對齊 GGUF Tokenizer Metadata
+natural_vocab.py — 自然格式詞表（含 256 個 <0x00>..<0xFF> Byte Fallback，防止 llama.cpp 報 key not found）
 
-與原版 step2_digit_tokenizer.py 的差異：
-  - 輸入與輸出皆為人類自然寫法："7+85=92"、"999+1=1000"（無補零、無反序）
-  - 補齊至 32 個標準 Token，可直接寫入 GGUF 的 tokenizer.ggml.tokens
+為什麼之前 PocketPal 會報 `unordered_map::at: key not found`？
+  1. llama.cpp 的 "llama" (SentencePiece) 分詞器預設會在開頭補 "▁" 空白字元。
+  2. PocketPal 預設會套用對話模板（加上 User/Assistant 等字元）。
+  3. 遇到詞表裡沒有的字元時，llama.cpp 會去查 <0x00>..<0xFF> 位元組退避表；
+     若詞表缺少這 256 個 BYTE token，就會直接拋出 unordered_map::at: key not found！
 """
 
 from typing import List
 
-# 32 個標準 Token（0=UNK, 1=BOS, 2=EOS, 3=PAD，接著 0-9, +, =, 空格, 換行等）
-TOKENS: List[str] = [
+BASE_TOKENS: List[str] = [
     "<unk>", "<s>", "</s>", "<pad>",
     "0", "1", "2", "3", "4", "5", "6", "7", "8", "9",
     "+", "=", " ", "\n", "-", "*", "/", ".",
     "(", ")", ":", "?", "!", "a", "b", "c", "d", "e",
 ]
-assert len(TOKENS) == 32
+
+# 補齊標準 SentencePiece 256 個位元組退避 Token (<0x00> .. <0xFF>)
+BYTE_TOKENS: List[str] = [f"<0x{b:02X}>" for b in range(256)]
+
+TOKENS: List[str] = BASE_TOKENS + BYTE_TOKENS  # 32 + 256 = 288
 
 STR_TO_ID = {s: i for i, s in enumerate(TOKENS)}
 ID_TO_STR = {i: s for i, s in enumerate(TOKENS)}
