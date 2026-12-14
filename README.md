@@ -30,3 +30,12 @@ python3 step5_train_on_m1_mlx.py
 # 2. 用訓練好的權重跑推論測試
 python3 step6_test_inference.py --expr "123+456" "999+1" "999+999" "508+492" "0+7"
 ```
+
+---
+
+## 進階獨立版本：PocketPal / `llama.cpp` 手機 GGUF 實戰版
+
+如果你想直接把模型轉成 **`.gguf` 放進手機 PocketPal AI** 聊天算加法（自然變長輸入、正序直接輸出、標準 Mini-Llama `RoPE + SwiGLU` 架構），請直接看獨立子目錄（完全不覆蓋上方原版教學程式）：
+
+* 差異對照表：[`pocketpal_gguf_edition/DIFF_FROM_V1.md`](pocketpal_gguf_edition/DIFF_FROM_V1.md)
+* 已訓練完成的手機可用 GGUF 檔（**406.0 KB**，自然格式未見測試集精準率 **98.8%**）：[`pocketpal_gguf_edition/release/micro-add-pocketpal-f16.gguf`](pocketpal_gguf_edition/release/micro-add-pocketpal-f16.gguf)
