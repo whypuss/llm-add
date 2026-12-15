@@ -2,3 +2,5 @@ __pycache__/
 *.py[cod]
 .DS_Store
 .venv/
+android_safetensors_app/build/
+*.apk
