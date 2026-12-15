@@ -59,28 +59,39 @@ public class MainActivity extends Activity {
     @Override
     protected void onCreate(Bundle savedInstanceState) {
         super.onCreate(savedInstanceState);
-        setupLightSystemBars();
-        buildUI();
-        loadBundledModel();
+        try {
+            buildUI();
+            setupLightSystemBars();
+            loadBundledModel();
+        } catch (Throwable t) {
+            TextView err = new TextView(this);
+            err.setPadding(32, 96, 32, 32);
+            err.setTextColor(Color.RED);
+            err.setText("啟動錯誤：\n" + android.util.Log.getStackTraceString(t));
+            setContentView(err);
+        }
     }
 
     @SuppressWarnings("deprecation")
     private void setupLightSystemBars() {
-        Window w = getWindow();
-        w.setStatusBarColor(Color.WHITE);
-        w.setNavigationBarColor(Color.parseColor("#F8F9FA"));
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
-            WindowInsetsController ctrl = w.getInsetsController();
-            if (ctrl != null) {
-                ctrl.setSystemBarsAppearance(
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
-                    WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
-                        | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
-                );
+        try {
+            Window w = getWindow();
+            w.setStatusBarColor(Color.WHITE);
+            w.setNavigationBarColor(Color.parseColor("#F8F9FA"));
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.R) {
+                WindowInsetsController ctrl = w.getInsetsController();
+                if (ctrl != null) {
+                    ctrl.setSystemBarsAppearance(
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS,
+                        WindowInsetsController.APPEARANCE_LIGHT_STATUS_BARS
+                            | WindowInsetsController.APPEARANCE_LIGHT_NAVIGATION_BARS
+                    );
+                }
+            } else {
+                w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
             }
-        } else {
-            w.getDecorView().setSystemUiVisibility(View.SYSTEM_UI_FLAG_LIGHT_STATUS_BAR);
+        } catch (Throwable ignored) {
         }
     }
 

@@ -38,11 +38,14 @@ aapt2 link \
 (cd "$BUILD_DIR/dex" && zip -q "$BUILD_DIR/unsigned.apk" classes.dex)
 zipalign -f -p 4 "$BUILD_DIR/unsigned.apk" "$BUILD_DIR/aligned.apk"
 
-# 6. 產生 debug keystore 並用 apksigner 簽章
-KEYSTORE="$BUILD_DIR/debug.keystore"
-keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey \
-  -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
-  -dname "CN=MicroAdd,O=MiniCom,C=TW" >/dev/null 2>&1
+# 6. 使用固定本機 debug keystore（之後重編可直接覆蓋安裝）並以 apksigner 簽章
+KEYSTORE="$HOME/.android/microadd_debug.keystore"
+mkdir -p "$HOME/.android"
+if [[ ! -f "$KEYSTORE" ]]; then
+  keytool -genkeypair -v -keystore "$KEYSTORE" -storepass android -alias androiddebugkey \
+    -keypass android -keyalg RSA -keysize 2048 -validity 10000 \
+    -dname "CN=MicroAdd,O=MiniCom,C=TW" >/dev/null 2>&1
+fi
 
 OUT_APK="${1:-$APP_DIR/MicroAdd-SafeTensors.apk}"
 mkdir -p "$(dirname "$OUT_APK")"
