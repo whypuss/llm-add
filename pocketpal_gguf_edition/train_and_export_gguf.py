@@ -138,7 +138,7 @@ def export_to_gguf(model: MiniLlamaForAddition, spec: MiniLlamaSpec, out_path: P
     writer.add_add_eos_token(False)
     writer.add_add_space_prefix(False)
     writer.add_chat_template(
-        "{% for message in messages %}{% if message['role'] == 'user' %}{{ message['content'] }}{% endif %}{% endfor %}"
+        "{% set m = messages[-1]['content'] | trim %}{{ m }}{% if m and m[-1] != '=' %}={% endif %}"
     )
 
     def to_f16(arr: mx.array) -> np.ndarray:
