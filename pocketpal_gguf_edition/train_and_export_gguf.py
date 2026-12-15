@@ -149,7 +149,14 @@ def export_to_gguf(model: MiniLlamaForAddition, spec: MiniLlamaSpec, out_path: P
         mx.eval(arr)
         return np.array(arr.astype(mx.float32), dtype=np.float32)
 
-    # 3. 寫入標準 llama.cpp 張量名稱
+    def permute_rope_qk(arr: mx.array, n_heads: int) -> np.ndarray:
+        """將 MLX/HF split-half RoPE (traditional=False) 的 Q/K 權重重排為 llama.cpp 交錯格式。"""
+        mx.eval(arr)
+        w = np.array(arr.astype(mx.float16), dtype=np.float16)
+        head_dim = w.shape[0] // n_heads
+        return w.reshape(n_heads, 2, head_dim // 2, w.shape[1]).transpose(0, 2, 1, 3).reshape(w.shape)
+
+    # 3. 寫入標準 llama.cpp 張量名稱（Q/K 須做 RoPE 交錯重排）
     writer.add_tensor("token_embd.weight", to_f16(model.embed_tokens.weight))
     writer.add_tensor("output_norm.weight", to_f32(model.norm.weight))
     writer.add_tensor("output.weight", to_f16(model.lm_head.weight))
@@ -157,8 +164,8 @@ def export_to_gguf(model: MiniLlamaForAddition, spec: MiniLlamaSpec, out_path: P
     for i, layer in enumerate(model.layers):
         p = f"blk.{i}"
         writer.add_tensor(f"{p}.attn_norm.weight", to_f32(layer.input_layernorm.weight))
-        writer.add_tensor(f"{p}.attn_q.weight", to_f16(layer.self_attn.q_proj.weight))
-        writer.add_tensor(f"{p}.attn_k.weight", to_f16(layer.self_attn.k_proj.weight))
+        writer.add_tensor(f"{p}.attn_q.weight", permute_rope_qk(layer.self_attn.q_proj.weight, spec.n_heads))
+        writer.add_tensor(f"{p}.attn_k.weight", permute_rope_qk(layer.self_attn.k_proj.weight, spec.n_kv_heads))
         writer.add_tensor(f"{p}.attn_v.weight", to_f16(layer.self_attn.v_proj.weight))
         writer.add_tensor(f"{p}.attn_output.weight", to_f16(layer.self_attn.o_proj.weight))
         writer.add_tensor(f"{p}.ffn_norm.weight", to_f32(layer.post_attention_layernorm.weight))
